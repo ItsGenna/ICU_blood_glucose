@@ -1,0 +1,56 @@
+# --- MATLAB Autosaves & Backups ---
+*.asv
+*.m~
+*.bak
+*.tmt
+
+# --- Simulink Cache & Simulation Artifacts ---
+# These are generated during simulation and can be regenerated
+*.slxc
+*.sdi
+*.sdi_meta
+*.slddv
+
+# --- Code Generation (Simulink Coder / Embedded Coder) ---
+# Ignore folders generated during model builds
+slprj/
+_ert_rtw/
+*_grt_rtw/
+*_sfcn_rtw/
+*_acc/
+*_pil/
+codegen/
+
+# --- Compiled MEX Files ---
+# Binary executables created from C/C++ code
+*.mex*
+*.mexw64
+*.mexw32
+*.mexa64
+*.mexmaci64
+
+# --- MATLAB Project Metadata ---
+# Ignore local user preferences, but keep the main .prj file
+resources/project/
+.SimulinkProject/
+*.tf
+
+# --- App Designer & Packaging ---
+*.mlappinstall
+*.mlpkginstall
+
+# --- Data & Results (Optional) ---
+# It is generally best practice to ignore binary data files.
+# If you need to track specific .mat files, use 'git add -f filename.mat'
+*.mat
+*.fig
+
+# --- Reporting ---
+# Generated reports from Model Advisor or Profiler
+html/
+perf/
+
+# --- Operating System Junk ---
+.DS_Store
+Thumbs.db
+desktop.ini
