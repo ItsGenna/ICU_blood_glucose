@@ -27,14 +27,43 @@ Due to introduction of CGM (continuous glucose measurement) sensors, it's possib
 ## Approaches
 Our first approach was to design a simple controller through the loop shaping technique. We started by looking at our nonlinear system, whose equations are the following:
 
-$$\begin{cases} \frac{dQ_1(t)}{dt} = - \frac{Q_1(t)}{Q_1(t) + K_{M,N} \cdot V_G} F_{01} - \left[ S_{I,MOD} \ S_{IT} \ \frac{x_1(t)}{K_{M,T} + x_1(t)} \right] Q_1(t) + k_{12} \ Q_2(t) + S_{I,MOD} \cdot EGP_0 [1 - S_{IE} \ x_3(t)] \\[10pt] \frac{dQ_2(t)}{dt} = S_{I,MOD} \ S_{IT} \ \frac{x_1(t)}{K_{M,T} + x_1(t)} Q_1(t) - [k_{12} + S_{I,MOD} \ S_{ID} \ x_2(t)] \ Q_2(t) \\[10pt] \frac{dx_1}{dt} = -k_{a1} [x_1(t) - I(t)] \\[10pt] \frac{dx_2}{dt} = -k_{a2} [x_2(t) - I(t)] \\[10pt] \frac{dx_3}{dt} = -k_{a3} [x_3(t) - I(t)] \\[10pt] \frac{dI(t)}{dt} = \frac{1000}{60W} \ \frac{U_{IV}(t)}{V_I} + \frac{1}{V_I} \left[ M_I \left( \frac{Q_1}{V_G} - 5.5 \right) + U_{IE, BASAL} \ F_{IE, BASAL} \right] - k_e \ \frac{K_{M,I}}{I(t) + K_{M,I}} \ I(t) \end{cases}$$
+```math
+\begin{cases} 
+\frac{dQ_1(t)}{dt} = - \frac{Q_1(t)}{Q_1(t) + K_{M,N} \cdot V_G} F_{01} - \left[ S_{I,MOD} \ S_{IT} \ \frac{x_1(t)}{K_{M,T} + x_1(t)} \right] Q_1(t) + k_{12} \ Q_2(t) + S_{I,MOD} \cdot EGP_0 [1 - S_{IE} \ x_3(t)] \\[10pt] 
+\frac{dQ_2(t)}{dt} = S_{I,MOD} \ S_{IT} \ \frac{x_1(t)}{K_{M,T} + x_1(t)} Q_1(t) - [k_{12} + S_{I,MOD} \ S_{ID} \ x_2(t)] \ Q_2(t) \\[10pt] 
+\frac{dx_1}{dt} = -k_{a1} [x_1(t) - I(t)] \\[10pt] 
+\frac{dx_2}{dt} = -k_{a2} [x_2(t) - I(t)] \\[10pt] 
+\frac{dx_3}{dt} = -k_{a3} [x_3(t) - I(t)] \\[10pt] 
+\frac{dI(t)}{dt} = \frac{1000}{60W} \ \frac{U_{IV}(t)}{V_I} + \frac{1}{V_I} \left[ M_I \left( \frac{Q_1}{V_G} - 5.5 \right) + U_{IE, BASAL} \ F_{IE, BASAL} \right] - k_e \ \frac{K_{M,I}}{I(t) + K_{M,I}} \ I(t) 
+\end{cases}
+```
 
 Then, we linearized it around the desired glucose value of $G_p=5.5 \text{ mmol/L}$.
 This was done for the parameters coming from the mean patient. All the patient parameters can be found in the folder `Patient_parameters`. The mean patient is a patient whose parameters are equal to the mean value from [3]. 
 
 This can be expressed in the standard state-space form:
 
-$$\begin{bmatrix} \dot{Q}_1 \\ \dot{Q}_2 \\ \dot{I} \\ \dot{x}_1 \\ \dot{x}_2 \\ \dot{x}_3 \end{bmatrix} = \begin{bmatrix} -F_{01} \frac{K_{M,N} \cdot V_G}{(Q_1 + V_G \cdot K_{M,N})^2}\bigg|_{Q_1^*} - S_{I,MOD} \ S_{IT} \frac{x_1}{x_1 + K_{M,T}}\bigg|_{x_1^*} & k_{12} & 0 & -S_{I,MOD} \ S_{IT} \frac{K_{M,T}}{(x_1 + K_{M,T})^2} Q_1 \bigg|_{x_1^*, Q_1^*} & 0 & -S_{I,MOD} \ EGP_0 \ S_{IE} \\ S_{I,MOD} \ S_{IT} \frac{x_1}{x_1 + K_{M,T}}\bigg|_{x_1^*} & -k_{12} - S_{I,MOD} \ S_{ID} \ x_2 \bigg|_{x_2^*} & 0 & S_{I,MOD} \ S_{IT} \frac{K_{M,T}}{(K_{M,T} + x_1)^2} Q_1 \bigg|_{x_1^*, Q_1^*} & -S_{I,MOD} \ S_{ID} \ Q_2 \bigg|_{Q_2^*} & 0 \\ \frac{M_I}{V_G V_I} & 0 & -\frac{k_e K_{M,I}}{(K_{M,I} + I)^2}\bigg|_{I^*} & 0 & 0 & 0 \\ 0 & 0 & k_{a1} & -k_{a1} & 0 & 0 \\ 0 & 0 & k_{a2} & 0 & -k_{a2} & 0 \\ 0 & 0 & k_{a3} & 0 & 0 & -k_{a3} \end{bmatrix} \begin{bmatrix} Q_1 \\ Q_2 \\ I \\ x_1 \\ x_2 \\ x_3 \end{bmatrix} + \begin{bmatrix} 0 \\ 0 \\ \frac{1000}{60 W V_I} \\ 0 \\ 0 \\ 0 \end{bmatrix} U_{IV}$$
+```math
+\begin{bmatrix}
+\dot{Q}_1 \\ \dot{Q}_2 \\ \dot{I} \\ \dot{x}_1 \\ \dot{x}_2 \\ \dot{x}_3
+\end{bmatrix}
+= 
+\begin{bmatrix} 
+-F_{01} \frac{K_{M,N} \cdot V_G}{(Q_1 + V_G \cdot K_{M,N})^2}\bigg|_{Q_1^*} - S_{I,MOD} \ S_{IT} \frac{x_1}{x_1 + K_{M,T}}\bigg|_{x_1^*} & k_{12} & 0 & -S_{I,MOD} \ S_{IT} \frac{K_{M,T}}{(x_1 + K_{M,T})^2} Q_1 \bigg|_{x_1^*, Q_1^*} & 0 & -S_{I,MOD} \ EGP_0 \ S_{IE} \\
+S_{I,MOD} \ S_{IT} \frac{x_1}{x_1 + K_{M,T}}\bigg|_{x_1^*} & -k_{12} - S_{I,MOD} \ S_{ID} \ x_2 \bigg|_{x_2^*} & 0 & S_{I,MOD} \ S_{IT} \frac{K_{M,T}}{(K_{M,T} + x_1)^2} Q_1 \bigg|_{x_1^*, Q_1^*} & -S_{I,MOD} \ S_{ID} \ Q_2 \bigg|_{Q_2^*} & 0 \\
+\frac{M_I}{V_G V_I} & 0 & -\frac{k_e K_{M,I}}{(K_{M,I} + I)^2}\bigg|_{I^*} & 0 & 0 & 0 \\
+0 & 0 & k_{a1} & -k_{a1} & 0 & 0 \\
+0 & 0 & k_{a2} & 0 & -k_{a2} & 0 \\
+0 & 0 & k_{a3} & 0 & 0 & -k_{a3} 
+\end{bmatrix} 
+\begin{bmatrix} 
+Q_1 \\ Q_2 \\ I \\ x_1 \\ x_2 \\ x_3 
+\end{bmatrix} 
++ 
+\begin{bmatrix} 
+0 \\ 0 \\ \frac{1000}{60 W V_I} \\ 0 \\ 0 \\ 0 
+\end{bmatrix} U_{IV}
+```
 
 After this, we used continuous-time loop shaping to define a controller with sufficient performance and discretized it using the Tustin method.
 Using this type of controller, the results are the following:
